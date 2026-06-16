@@ -90,6 +90,16 @@ def build_parser() -> argparse.ArgumentParser:
     update_parser.set_defaults(parser=update_parser)
     update_parser.set_defaults(handler=handle_update)
 
+    finish_parser = subparsers.add_parser("finish", help="mark a task done")
+    finish_parser.add_argument("task")
+    finish_parser.set_defaults(parser=finish_parser)
+    finish_parser.set_defaults(handler=handle_finish)
+
+    rm_parser = subparsers.add_parser("rm", help="archive a task")
+    rm_parser.add_argument("task")
+    rm_parser.set_defaults(parser=rm_parser)
+    rm_parser.set_defaults(handler=handle_rm)
+
     return parser
 
 
@@ -204,6 +214,38 @@ def handle_update(args: argparse.Namespace) -> int:
 
         metadata["updated_at"] = utc_now_iso()
         write_task(resolved.path, metadata, body)
+    except (TaskReferenceError, TaskMetadataError) as error:
+        args.parser.error(str(error))
+
+    print(resolved.path)
+    return 0
+
+
+def handle_finish(args: argparse.Namespace) -> int:
+    try:
+        resolved = resolve_task_reference(Path.cwd(), args.task)
+        task = read_task(resolved.path)
+        metadata = dict(task.metadata)
+        now = utc_now_iso()
+        metadata["status"] = "done"
+        metadata["updated_at"] = now
+        metadata["finished_at"] = now
+        write_task(resolved.path, metadata, task.body.removeprefix("\n\n"))
+    except (TaskReferenceError, TaskMetadataError) as error:
+        args.parser.error(str(error))
+
+    print(resolved.path)
+    return 0
+
+
+def handle_rm(args: argparse.Namespace) -> int:
+    try:
+        resolved = resolve_task_reference(Path.cwd(), args.task)
+        task = read_task(resolved.path)
+        metadata = dict(task.metadata)
+        metadata["status"] = "archived"
+        metadata["updated_at"] = utc_now_iso()
+        write_task(resolved.path, metadata, task.body.removeprefix("\n\n"))
     except (TaskReferenceError, TaskMetadataError) as error:
         args.parser.error(str(error))
 
