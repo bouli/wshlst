@@ -133,6 +133,10 @@ def read_tasks(root: Path) -> list[StoredTask]:
     return [read_task(path) for path in sorted(tasks_dir.glob("*.md"))]
 
 
+def write_task(path: Path, metadata: dict[str, object], body: str) -> None:
+    path.write_text(encode_task_markdown(metadata, body), encoding="utf-8")
+
+
 def next_task_id(tasks_dir: Path) -> str:
     highest_id = 0
     for path in tasks_dir.glob("*.md"):

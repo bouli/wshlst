@@ -14,7 +14,9 @@ from task_manager.documents import (
     normalize_tags,
     read_task,
     read_tasks,
+    utc_now_iso,
     validate_due,
+    write_task,
 )
 from task_manager.references import TaskReferenceError, resolve_task_reference
 
@@ -65,6 +67,28 @@ def build_parser() -> argparse.ArgumentParser:
     show_parser.add_argument("task")
     show_parser.set_defaults(parser=show_parser)
     show_parser.set_defaults(handler=handle_show)
+
+    update_parser = subparsers.add_parser("update", help="update a task")
+    update_parser.add_argument("task")
+    update_parser.add_argument("--title", help="replace the task title")
+    content_group = update_parser.add_mutually_exclusive_group()
+    content_group.add_argument("--body", help="replace markdown body content")
+    content_group.add_argument("--file", type=Path, help="copy markdown content from a file")
+    content_group.add_argument("--link", help="replace the URL reference")
+    update_parser.add_argument(
+        "--tag",
+        action="append",
+        default=None,
+        help="replace task tags; repeat for multiple tags",
+    )
+    update_parser.add_argument(
+        "--priority",
+        choices=sorted(VALID_PRIORITIES),
+        help="replace task priority",
+    )
+    update_parser.add_argument("--due", type=parse_due, help="replace the ISO due date")
+    update_parser.set_defaults(parser=update_parser)
+    update_parser.set_defaults(handler=handle_update)
 
     return parser
 
@@ -133,6 +157,57 @@ def handle_show(args: argparse.Namespace) -> int:
         args.parser.error(str(error))
 
     sys.stdout.write(resolved.path.read_text(encoding="utf-8"))
+    return 0
+
+
+def handle_update(args: argparse.Namespace) -> int:
+    if not any(
+        value is not None
+        for value in (
+            args.title,
+            args.body,
+            args.file,
+            args.link,
+            args.tag,
+            args.priority,
+            args.due,
+        )
+    ):
+        args.parser.error("task update requires at least one update option")
+
+    try:
+        resolved = resolve_task_reference(Path.cwd(), args.task)
+        task = read_task(resolved.path)
+        metadata = dict(task.metadata)
+        body = task.body.removeprefix("\n\n")
+
+        if args.title is not None:
+            metadata["title"] = args.title
+        if args.tag is not None:
+            metadata["tags"] = normalize_tags(args.tag)
+        if args.priority is not None:
+            metadata["priority"] = args.priority
+        if args.due is not None:
+            metadata["due"] = args.due
+
+        if args.body is not None:
+            body = args.body
+            metadata["source"] = {"type": "manual", "value": None}
+        elif args.file is not None:
+            if not args.file.is_file():
+                args.parser.error(f"source file does not exist: {args.file}")
+            body = args.file.read_text(encoding="utf-8")
+            metadata["source"] = {"type": "file", "value": str(args.file)}
+        elif args.link is not None:
+            body = ""
+            metadata["source"] = {"type": "link", "value": args.link}
+
+        metadata["updated_at"] = utc_now_iso()
+        write_task(resolved.path, metadata, body)
+    except (TaskReferenceError, TaskMetadataError) as error:
+        args.parser.error(str(error))
+
+    print(resolved.path)
     return 0
 
 
