@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import pytest
 import yaml
 
 from task_manager.cli import main
@@ -46,3 +47,65 @@ def test_add_stores_utc_iso_timestamps(tmp_path, monkeypatch):
     assert metadata["created_at"].endswith("Z")
     assert metadata["updated_at"] == metadata["created_at"]
     datetime.fromisoformat(metadata["created_at"].replace("Z", "+00:00"))
+
+
+def test_add_from_markdown_file_copies_body_and_records_source(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    source_file = tmp_path / "source.md"
+    source_file.write_text("# Existing note\n\nDetails to do.\n", encoding="utf-8")
+
+    exit_code = main(["add", "Use note", "--file", str(source_file)])
+
+    assert exit_code == 0
+    task_file = next((tmp_path / ".tasks").glob("*.md"))
+    metadata, body = read_task(task_file)
+    assert metadata["source"] == {"type": "file", "value": str(source_file)}
+    assert body == "\n\n# Existing note\n\nDetails to do.\n"
+
+
+def test_add_from_link_records_source_without_fetching(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    exit_code = main(["add", "Read reference", "--link", "https://example.com/task"])
+
+    assert exit_code == 0
+    task_file = next((tmp_path / ".tasks").glob("*.md"))
+    metadata, body = read_task(task_file)
+    assert metadata["source"] == {
+        "type": "link",
+        "value": "https://example.com/task",
+    }
+    assert body.strip() == ""
+
+
+def test_add_missing_source_file_fails_clearly(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(SystemExit) as error:
+        main(["add", "Missing source", "--file", "missing.md"])
+
+    assert error.value.code == 2
+    assert "source file does not exist: missing.md" in capsys.readouterr().err
+    assert not (tmp_path / ".tasks").exists()
+
+
+def test_add_file_and_link_are_mutually_exclusive(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    source_file = tmp_path / "source.md"
+    source_file.write_text("Body\n", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as error:
+        main(
+            [
+                "add",
+                "Conflicting source",
+                "--file",
+                str(source_file),
+                "--link",
+                "https://example.com/task",
+            ]
+        )
+
+    assert error.value.code == 2
+    assert "not allowed with argument" in capsys.readouterr().err
+    assert not (tmp_path / ".tasks").exists()

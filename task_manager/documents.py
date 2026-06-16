@@ -13,9 +13,16 @@ TASK_FILENAME_RE = re.compile(r"^(?P<id>\d{6})-(?P<slug>.+)\.md$")
 
 
 @dataclass(frozen=True)
+class TaskSource:
+    type: str = "manual"
+    value: str | None = None
+
+
+@dataclass(frozen=True)
 class TaskDocument:
     title: str
     body: str = ""
+    source: TaskSource = TaskSource()
 
 
 def utc_now_iso() -> str:
@@ -23,13 +30,18 @@ def utc_now_iso() -> str:
 
 
 def task_metadata(
-    title: str, *, task_id: str | None = None, timestamp: str | None = None
+    title: str,
+    *,
+    task_id: str | None = None,
+    source: TaskSource | None = None,
+    timestamp: str | None = None,
 ) -> dict[str, object]:
     now = timestamp or utc_now_iso()
+    task_source = source or TaskSource()
     metadata: dict[str, object] = {
         "title": title,
         "status": "todo",
-        "source": {"type": "manual", "value": None},
+        "source": {"type": task_source.type, "value": task_source.value},
         "created_at": now,
         "updated_at": now,
         "finished_at": None,
@@ -54,7 +66,9 @@ def create_manual_task(root: Path, task: TaskDocument) -> Path:
     task_id = next_task_id(tasks_dir)
     path = format_task_path(tasks_dir, task_id, slugify(task.title))
     path.write_text(
-        encode_task_markdown(task_metadata(task.title, task_id=task_id), task.body),
+        encode_task_markdown(
+            task_metadata(task.title, task_id=task_id, source=task.source), task.body
+        ),
         encoding="utf-8",
     )
     return path
