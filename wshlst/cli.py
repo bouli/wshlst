@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 import sys
 
-from task_manager.documents import (
+from wshlst.documents import (
     VALID_PRIORITIES,
     TaskDocument,
     TaskMetadataError,
@@ -18,14 +18,15 @@ from task_manager.documents import (
     validate_due,
     write_task,
 )
-from task_manager.references import TaskReferenceError, resolve_task_reference
+from wshlst.references import TaskReferenceError, resolve_task_reference
 
 
 PRIORITY_SORT = {"high": 0, "normal": 1, "low": 2}
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="task")
+    parser = argparse.ArgumentParser(prog="wshlst")
+    parser.add_argument("--version", action="version", version="%(prog)s v0.1.0")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     add_parser = subparsers.add_parser("add", help="add a task")

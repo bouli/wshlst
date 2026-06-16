@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import yaml
 
-from task_manager.cli import main
-from task_manager.documents import encode_task_markdown, task_metadata
+from wshlst.cli import main
+from wshlst.documents import encode_task_markdown, task_metadata
 
 
 def read_task(path):
@@ -30,7 +30,7 @@ def write_task(
 
 def test_finish_marks_task_done_in_place_and_sets_timestamps(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("task_manager.cli.utc_now_iso", lambda: "2026-06-16T13:00:00Z")
+    monkeypatch.setattr("wshlst.cli.utc_now_iso", lambda: "2026-06-16T13:00:00Z")
     tasks_dir = tmp_path / ".tasks"
     tasks_dir.mkdir()
     task_path = write_task(tasks_dir, "000001-lifecycle-task.md")
@@ -51,7 +51,7 @@ def test_finish_marks_task_done_in_place_and_sets_timestamps(tmp_path, monkeypat
 
 def test_rm_archives_task_in_place_without_deleting_file(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("task_manager.cli.utc_now_iso", lambda: "2026-06-16T14:00:00Z")
+    monkeypatch.setattr("wshlst.cli.utc_now_iso", lambda: "2026-06-16T14:00:00Z")
     tasks_dir = tmp_path / ".tasks"
     tasks_dir.mkdir()
     task_path = write_task(tasks_dir, "000001-remove-me.md")

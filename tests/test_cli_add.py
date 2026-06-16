@@ -5,7 +5,7 @@ from datetime import datetime
 import pytest
 import yaml
 
-from task_manager.cli import main
+from wshlst.cli import main
 
 
 def read_task(path):

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from task_manager.cli import main
-from task_manager.documents import encode_task_markdown, task_metadata
+from wshlst.cli import main
+from wshlst.documents import encode_task_markdown, task_metadata
 
 
 def write_task(

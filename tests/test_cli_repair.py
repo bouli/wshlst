@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from task_manager.cli import main
+from wshlst.cli import main
 
 
 def read_task(path):
@@ -15,7 +15,7 @@ def read_task(path):
 def test_list_repairs_missing_metadata_and_preserves_body(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        "task_manager.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
+        "wshlst.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
     )
     tasks_dir = tmp_path / ".tasks"
     tasks_dir.mkdir()
@@ -47,7 +47,7 @@ def test_show_repairs_missing_frontmatter_without_losing_content(
 ):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        "task_manager.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
+        "wshlst.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
     )
     tasks_dir = tmp_path / ".tasks"
     tasks_dir.mkdir()
@@ -68,9 +68,9 @@ def test_show_repairs_missing_frontmatter_without_losing_content(
 
 def test_update_finish_and_rm_repair_missing_metadata(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("task_manager.cli.utc_now_iso", lambda: "2026-06-16T14:00:00Z")
+    monkeypatch.setattr("wshlst.cli.utc_now_iso", lambda: "2026-06-16T14:00:00Z")
     monkeypatch.setattr(
-        "task_manager.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
+        "wshlst.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
     )
     tasks_dir = tmp_path / ".tasks"
     tasks_dir.mkdir()

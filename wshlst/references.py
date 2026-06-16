@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 
-from task_manager.documents import TASKS_DIR, TASK_FILENAME_RE
+from wshlst.documents import TASKS_DIR, TASK_FILENAME_RE
 
 
 EXPLICIT_ID_RE = re.compile(r"^task\((?P<id>\d{6})\)$")

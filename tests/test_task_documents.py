@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from task_manager.documents import (
+from wshlst.documents import (
     TaskMetadataError,
     decode_task_markdown,
     encode_task_markdown,
@@ -144,7 +144,7 @@ def test_frontmatter_round_trip_preserves_body_and_validates_metadata():
 
 def test_read_task_repairs_missing_metadata_and_preserves_body(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "task_manager.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
+        "wshlst.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
     )
     path = tmp_path / "000042-repair-me.md"
     original_body = "\n\n# Keep\n\nBody text.\n---\nDo not touch.\n"
@@ -169,7 +169,7 @@ def test_read_task_repairs_missing_metadata_and_preserves_body(tmp_path, monkeyp
 
 def test_read_task_repairs_missing_frontmatter_as_manual_task(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "task_manager.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
+        "wshlst.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
     )
     path = tmp_path / "000007-existing-note.md"
     original_body = "# Existing note\n\n- keep this\n"

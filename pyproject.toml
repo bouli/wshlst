@@ -1,7 +1,7 @@
 [project]
-name = "task-manager"
+name = "wshlst"
 version = "0.1.0"
-description = "Add your description here"
+description = "wshlst is a simple task manager CLI"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -9,14 +9,14 @@ dependencies = [
 ]
 
 [project.scripts]
-task = "task_manager.cli:main"
+wshlst = "wshlst.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["task_manager*"]
+include = ["wshlst*"]
 
 [dependency-groups]
 dev = [

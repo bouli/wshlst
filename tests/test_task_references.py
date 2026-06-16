@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from task_manager.references import TaskReferenceError, resolve_task_reference
+from wshlst.references import TaskReferenceError, resolve_task_reference
 
 
 def write_task(tasks_dir, name):
