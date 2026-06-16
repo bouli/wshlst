@@ -9,6 +9,7 @@ from task_manager.documents import (
     format_task_path,
     normalize_tags,
     next_task_id,
+    read_task,
     slugify,
     task_metadata,
     validate_due,
@@ -139,3 +140,52 @@ def test_frontmatter_round_trip_preserves_body_and_validates_metadata():
 
     assert decoded_metadata == metadata
     assert decoded_body == f"\n\n{body}"
+
+
+def test_read_task_repairs_missing_metadata_and_preserves_body(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        "task_manager.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
+    )
+    path = tmp_path / "000042-repair-me.md"
+    original_body = "\n\n# Keep\n\nBody text.\n---\nDo not touch.\n"
+    path.write_text(
+        "---\ntitle: Repair me\nstatus: todo\n---" + original_body,
+        encoding="utf-8",
+    )
+
+    task = read_task(path)
+
+    assert task.metadata["id"] == "000042"
+    assert task.metadata["title"] == "Repair me"
+    assert task.metadata["created_at"] == "2026-06-16T13:00:00Z"
+    assert task.metadata["updated_at"] == "2026-06-16T13:00:00Z"
+    assert task.metadata["source"] == {"type": "manual", "value": None}
+    assert task.metadata["tags"] == []
+    assert task.metadata["priority"] == "normal"
+    assert task.metadata["due"] is None
+    assert task.body == original_body
+    assert path.read_text(encoding="utf-8").split("---", 2)[2] == original_body
+
+
+def test_read_task_repairs_missing_frontmatter_as_manual_task(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        "task_manager.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
+    )
+    path = tmp_path / "000007-existing-note.md"
+    original_body = "# Existing note\n\n- keep this\n"
+    path.write_text(original_body, encoding="utf-8")
+
+    task = read_task(path)
+
+    assert task.metadata["id"] == "000007"
+    assert task.metadata["title"] == "existing note"
+    assert task.body == f"\n\n{original_body}"
+    assert path.read_text(encoding="utf-8").endswith(f"\n\n{original_body}")
+
+
+def test_read_task_rejects_unrecoverable_malformed_frontmatter(tmp_path):
+    path = tmp_path / "000001-bad.md"
+    path.write_text("---\ntitle: [broken\n---\nBody\n", encoding="utf-8")
+
+    with pytest.raises(TaskMetadataError, match="malformed YAML frontmatter"):
+        read_task(path)
