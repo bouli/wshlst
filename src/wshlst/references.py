@@ -1,11 +1,10 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
-import re
 
-from wshlst.documents import TASKS_DIR, TASK_FILENAME_RE
-
+from wshlst.documents import TASK_FILENAME_RE, TASKS_DIR
 
 EXPLICIT_ID_RE = re.compile(r"^task\((?P<id>\d{6})\)$")
 BARE_NUMERIC_RE = re.compile(r"^\d+$")
@@ -31,7 +30,9 @@ def resolve_task_reference(root: Path, reference: str) -> ResolvedTask:
     tasks_dir = root / TASKS_DIR
     path_reference = Path(reference)
     if path_reference.suffix == ".md" or path_reference.parent != Path("."):
-        candidate = path_reference if path_reference.is_absolute() else root / path_reference
+        candidate = (
+            path_reference if path_reference.is_absolute() else root / path_reference
+        )
         return _resolve_path(candidate)
 
     explicit_id = EXPLICIT_ID_RE.match(reference)

@@ -1,6 +1,6 @@
 [project]
 name = "wshlst"
-version = "0.1.0"
+version = "0.1.1"
 license = "MIT"
 description = "wshlst is a simple task manager CLI"
 readme = "README.md"
@@ -39,7 +39,7 @@ pythonpath = ["src"]
 [tool.bumpversion]
 tag = true
 tag_name = "v{new_version}"
-pre_commit_hooks = ["printf \"# CHANGELOG\n\n\" > CHANGELOG.md && git log v0.1.0..HEAD --format=\"* %h %s\" >> CHANGELOG.md", "git add CHANGELOG.md", "uvx isort ./src", "uvx black ./src", "git add src", "uv sync --upgrade", "git add uv.lock"]
+pre_commit_hooks = ["printf \"# CHANGELOG\n\n\" > CHANGELOG.md && git log v0.1.1..HEAD --format=\"* %h %s\" >> CHANGELOG.md", "git add CHANGELOG.md", "uvx isort ./src", "uvx black ./src", "git add src", "uv sync --upgrade", "git add uv.lock"]
 commit = true
 
 [[tool.bumpversion.files]]

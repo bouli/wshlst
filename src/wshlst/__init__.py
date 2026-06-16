@@ -1,15 +1,15 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from wshlst.documents import (
     VALID_PRIORITIES,
+    StoredTask,
     TaskDocument,
     TaskMetadataError,
     TaskSource,
-    StoredTask,
     create_manual_task,
     normalize_tags,
     read_task,
@@ -20,19 +20,20 @@ from wshlst.documents import (
 )
 from wshlst.references import TaskReferenceError, resolve_task_reference
 
-
 PRIORITY_SORT = {"high": 0, "normal": 1, "low": 2}
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="wshlst")
-    parser.add_argument("--version", action="version", version="%(prog)s v0.1.0")
+    parser.add_argument("--version", action="version", version="%(prog)s v0.1.1")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     add_parser = subparsers.add_parser("add", help="add a task")
     add_parser.add_argument("title")
     source_group = add_parser.add_mutually_exclusive_group()
-    source_group.add_argument("--file", type=Path, help="copy markdown content from a file")
+    source_group.add_argument(
+        "--file", type=Path, help="copy markdown content from a file"
+    )
     source_group.add_argument("--link", help="store a URL reference")
     add_parser.add_argument("--tag", action="append", default=[], help="add a task tag")
     add_parser.add_argument(
@@ -49,7 +50,9 @@ def build_parser() -> argparse.ArgumentParser:
     status_group = list_parser.add_mutually_exclusive_group()
     status_group.add_argument("--all", action="store_true", help="include every status")
     status_group.add_argument("--done", action="store_true", help="show done tasks")
-    status_group.add_argument("--archived", action="store_true", help="show archived tasks")
+    status_group.add_argument(
+        "--archived", action="store_true", help="show archived tasks"
+    )
     list_parser.add_argument("--tag", action="append", default=[], help="filter by tag")
     list_parser.add_argument(
         "--priority",
@@ -74,7 +77,9 @@ def build_parser() -> argparse.ArgumentParser:
     update_parser.add_argument("--title", help="replace the task title")
     content_group = update_parser.add_mutually_exclusive_group()
     content_group.add_argument("--body", help="replace markdown body content")
-    content_group.add_argument("--file", type=Path, help="copy markdown content from a file")
+    content_group.add_argument(
+        "--file", type=Path, help="copy markdown content from a file"
+    )
     content_group.add_argument("--link", help="replace the URL reference")
     update_parser.add_argument(
         "--tag",

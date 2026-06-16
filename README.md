@@ -1,4 +1,4 @@
-# wshlst v0.1.0
+# wshlst v0.1.1
 
 `wshlst` is a small Markdown-first task manager for the command line.
 

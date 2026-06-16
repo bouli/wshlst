@@ -1,12 +1,11 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
-import re
 
 import yaml
-
 
 TASKS_DIR = ".tasks"
 TASK_FILENAME_RE = re.compile(r"^(?P<id>\d{6})-(?P<slug>.+)\.md$")
@@ -91,7 +90,9 @@ def decode_task_markdown(content: str) -> tuple[dict[str, object], str]:
     return loaded, body
 
 
-def repair_task_markdown(path: Path, content: str) -> tuple[dict[str, object], str, bool]:
+def repair_task_markdown(
+    path: Path, content: str
+) -> tuple[dict[str, object], str, bool]:
     try:
         frontmatter, body = _split_frontmatter(content)
         loaded = _load_frontmatter(frontmatter)
@@ -188,7 +189,9 @@ def normalize_tags(tags: list[str] | tuple[str, ...]) -> list[str]:
 def validate_status(status: object) -> str:
     if status not in VALID_STATUSES:
         allowed = ", ".join(sorted(VALID_STATUSES))
-        raise TaskMetadataError(f"Invalid status '{status}'. Expected one of: {allowed}.")
+        raise TaskMetadataError(
+            f"Invalid status '{status}'. Expected one of: {allowed}."
+        )
     return str(status)
 
 
@@ -234,13 +237,19 @@ def validate_metadata(metadata: dict[str, object]) -> None:
     validate_priority(metadata["priority"])
     validate_due(metadata["due"])
 
-    if not isinstance(metadata["id"], str) or not re.fullmatch(r"\d{6}", metadata["id"]):
+    if not isinstance(metadata["id"], str) or not re.fullmatch(
+        r"\d{6}", metadata["id"]
+    ):
         raise TaskMetadataError("Task id must be a 6-digit string.")
     if not isinstance(metadata["title"], str) or not metadata["title"]:
         raise TaskMetadataError("Task title must be a non-empty string.")
 
     source = metadata["source"]
-    if not isinstance(source, dict) or source.get("type") not in {"manual", "file", "link"}:
+    if not isinstance(source, dict) or source.get("type") not in {
+        "manual",
+        "file",
+        "link",
+    }:
         raise TaskMetadataError("Task source must identify manual, file, or link.")
     if source.get("type") == "manual" and source.get("value") is not None:
         raise TaskMetadataError("Manual task source value must be empty.")
