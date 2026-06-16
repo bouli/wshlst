@@ -1,12 +1,20 @@
 [project]
 name = "wshlst"
 version = "0.1.0"
+license = "MIT"
 description = "wshlst is a simple task manager CLI"
 readme = "README.md"
+authors = [
+    { name = "Cesar Cardoso", email = "hello@cesarcardoso.cc" }
+]
 requires-python = ">=3.11"
 dependencies = [
     "PyYAML>=6.0.2",
 ]
+
+[project.urls]
+Repository = "https://github.com/bouli/wshlst"
+Changelog = "https://github.com/bouli/wshlst/releases/latest"
 
 [project.scripts]
 wshlst = "wshlst:main"
@@ -21,8 +29,34 @@ include = ["wshlst*"]
 
 [dependency-groups]
 dev = [
+    "coverage>=7.14.1",
     "pytest>=8.0.0",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+
+[tool.bumpversion]
+tag = true
+tag_name = "v{new_version}"
+pre_commit_hooks = ["printf \"# CHANGELOG\n\n\" > CHANGELOG.md && git log v0.1.0..HEAD --format=\"* %h %s\" >> CHANGELOG.md", "git add CHANGELOG.md", "uvx isort ./src", "uvx black ./src", "git add src", "uv sync --upgrade", "git add uv.lock"]
+commit = true
+
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = 'v{current_version}..HEAD'
+replace = 'v{new_version}..HEAD'
+
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "README.md"
+
+[[tool.bumpversion.files]]
+filename = "src/wshlst/__init__.py"
+
+[[tool.bumpversion.files]]
+filename = "Makefile"
