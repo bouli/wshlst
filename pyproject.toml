@@ -9,13 +9,14 @@ dependencies = [
 ]
 
 [project.scripts]
-wshlst = "wshlst.cli:main"
+wshlst = "wshlst:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["wshlst*"]
 
 [dependency-groups]
@@ -24,4 +25,4 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = ["src"]

@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from wshlst.cli import main
+from wshlst import main
 
 
 def read_task(path):
@@ -68,7 +68,7 @@ def test_show_repairs_missing_frontmatter_without_losing_content(
 
 def test_update_finish_and_rm_repair_missing_metadata(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("wshlst.cli.utc_now_iso", lambda: "2026-06-16T14:00:00Z")
+    monkeypatch.setattr("wshlst.utc_now_iso", lambda: "2026-06-16T14:00:00Z")
     monkeypatch.setattr(
         "wshlst.documents.utc_now_iso", lambda: "2026-06-16T13:00:00Z"
     )

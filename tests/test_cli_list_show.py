@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from wshlst.cli import main
+from wshlst import main
 from wshlst.documents import encode_task_markdown, task_metadata
 
 
