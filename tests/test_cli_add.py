@@ -21,8 +21,10 @@ def test_add_creates_tasks_directory_and_manual_task(tmp_path, monkeypatch):
     assert exit_code == 0
     task_files = list((tmp_path / ".tasks").glob("*.md"))
     assert len(task_files) == 1
+    assert task_files[0].name == "000001-write-docs.md"
 
     metadata, body = read_task(task_files[0])
+    assert metadata["id"] == "000001"
     assert metadata["title"] == "Write docs"
     assert metadata["status"] == "todo"
     assert metadata["source"] == {"type": "manual", "value": None}
