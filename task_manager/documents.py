@@ -35,6 +35,13 @@ class TaskDocument:
     due: str | None = None
 
 
+@dataclass(frozen=True)
+class StoredTask:
+    path: Path
+    metadata: dict[str, object]
+    body: str
+
+
 def utc_now_iso() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
@@ -112,6 +119,18 @@ def create_manual_task(root: Path, task: TaskDocument) -> Path:
         encoding="utf-8",
     )
     return path
+
+
+def read_task(path: Path) -> StoredTask:
+    metadata, body = decode_task_markdown(path.read_text(encoding="utf-8"))
+    return StoredTask(path=path, metadata=metadata, body=body)
+
+
+def read_tasks(root: Path) -> list[StoredTask]:
+    tasks_dir = root / TASKS_DIR
+    if not tasks_dir.exists():
+        return []
+    return [read_task(path) for path in sorted(tasks_dir.glob("*.md"))]
 
 
 def next_task_id(tasks_dir: Path) -> str:
