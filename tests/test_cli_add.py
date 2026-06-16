@@ -78,6 +78,65 @@ def test_add_from_link_records_source_without_fetching(tmp_path, monkeypatch):
     assert body.strip() == ""
 
 
+def test_add_stores_tags_priority_and_due_date(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    exit_code = main(
+        [
+            "add",
+            "Tagged task",
+            "--tag",
+            "API Work",
+            "--tag",
+            "Docs",
+            "--priority",
+            "high",
+            "--due",
+            "2026-06-16",
+        ]
+    )
+
+    assert exit_code == 0
+    task_file = next((tmp_path / ".tasks").glob("*.md"))
+    metadata, _ = read_task(task_file)
+    assert metadata["tags"] == ["api-work", "docs"]
+    assert metadata["priority"] == "high"
+    assert metadata["due"] == "2026-06-16"
+
+
+def test_add_invalid_priority_fails_clearly(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(SystemExit) as error:
+        main(["add", "Bad priority", "--priority", "urgent"])
+
+    assert error.value.code == 2
+    assert "invalid choice: 'urgent'" in capsys.readouterr().err
+    assert not (tmp_path / ".tasks").exists()
+
+
+def test_add_invalid_due_date_fails_clearly(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(SystemExit) as error:
+        main(["add", "Bad due", "--due", "2026-02-30"])
+
+    assert error.value.code == 2
+    assert "Invalid due date. Expected YYYY-MM-DD." in capsys.readouterr().err
+    assert not (tmp_path / ".tasks").exists()
+
+
+def test_add_empty_tag_fails_clearly(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(SystemExit) as error:
+        main(["add", "Bad tag", "--tag", "!!!"])
+
+    assert error.value.code == 2
+    assert "Tags must contain at least one letter or number." in capsys.readouterr().err
+    assert not (tmp_path / ".tasks").exists()
+
+
 def test_add_missing_source_file_fails_clearly(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
 

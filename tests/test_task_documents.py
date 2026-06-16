@@ -1,6 +1,21 @@
 from __future__ import annotations
 
-from task_manager.documents import format_task_path, next_task_id, slugify
+import pytest
+
+from task_manager.documents import (
+    TaskMetadataError,
+    decode_task_markdown,
+    encode_task_markdown,
+    format_task_path,
+    normalize_tags,
+    next_task_id,
+    slugify,
+    task_metadata,
+    validate_due,
+    validate_metadata,
+    validate_priority,
+    validate_status,
+)
 
 
 def test_next_task_id_uses_highest_existing_prefix(tmp_path):
@@ -34,3 +49,93 @@ def test_format_task_path_adds_deterministic_suffix_for_collision(tmp_path):
     path = format_task_path(tasks_dir, "000001", "write-docs")
 
     assert path == tasks_dir / "000001-write-docs-2.md"
+
+
+def test_task_metadata_includes_full_v1_model():
+    metadata = task_metadata(
+        "Write docs",
+        task_id="000001",
+        tags=["Docs", "api work"],
+        priority="high",
+        due="2026-06-16",
+        timestamp="2026-06-16T12:00:00Z",
+    )
+
+    assert metadata == {
+        "id": "000001",
+        "title": "Write docs",
+        "status": "todo",
+        "source": {"type": "manual", "value": None},
+        "created_at": "2026-06-16T12:00:00Z",
+        "updated_at": "2026-06-16T12:00:00Z",
+        "finished_at": None,
+        "priority": "high",
+        "tags": ["docs", "api-work"],
+        "due": "2026-06-16",
+    }
+
+
+@pytest.mark.parametrize("status", ["todo", "done", "archived"])
+def test_validate_status_accepts_supported_values(status):
+    assert validate_status(status) == status
+
+
+def test_validate_status_rejects_unknown_values():
+    with pytest.raises(TaskMetadataError, match="Invalid status"):
+        validate_status("blocked")
+
+
+@pytest.mark.parametrize("priority", ["low", "normal", "high"])
+def test_validate_priority_accepts_supported_values(priority):
+    assert validate_priority(priority) == priority
+
+
+def test_validate_priority_rejects_unknown_values():
+    with pytest.raises(TaskMetadataError, match="Invalid priority"):
+        validate_priority("urgent")
+
+
+def test_validate_due_accepts_iso_date_only():
+    assert validate_due("2026-06-16") == "2026-06-16"
+    assert validate_due(None) is None
+
+
+@pytest.mark.parametrize("due", ["2026-6-16", "2026-02-30", "2026-06-16T12:00:00Z"])
+def test_validate_due_rejects_invalid_dates(due):
+    with pytest.raises(TaskMetadataError, match="Invalid due date"):
+        validate_due(due)
+
+
+def test_normalize_tags_lowercases_slugifies_and_deduplicates():
+    assert normalize_tags([" API Work ", "Docs", "api-work"]) == ["api-work", "docs"]
+
+
+def test_normalize_tags_rejects_empty_slug_values():
+    with pytest.raises(TaskMetadataError, match="Tags must contain"):
+        normalize_tags(["!!!"])
+
+
+def test_validate_metadata_requires_normalized_tags():
+    metadata = task_metadata("Write docs", task_id="000001")
+    metadata["tags"] = ["Docs"]
+
+    with pytest.raises(TaskMetadataError, match="normalized"):
+        validate_metadata(metadata)
+
+
+def test_frontmatter_round_trip_preserves_body_and_validates_metadata():
+    metadata = task_metadata(
+        "Write docs",
+        task_id="000001",
+        tags=["docs"],
+        priority="low",
+        due="2026-06-16",
+        timestamp="2026-06-16T12:00:00Z",
+    )
+    body = "# Notes\n\nKeep this body.\n---\nEven with delimiters.\n"
+
+    encoded = encode_task_markdown(metadata, body)
+    decoded_metadata, decoded_body = decode_task_markdown(encoded)
+
+    assert decoded_metadata == metadata
+    assert decoded_body == f"\n\n{body}"

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 import re
 
@@ -10,6 +10,13 @@ import yaml
 
 TASKS_DIR = ".tasks"
 TASK_FILENAME_RE = re.compile(r"^(?P<id>\d{6})-(?P<slug>.+)\.md$")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+VALID_STATUSES = {"todo", "done", "archived"}
+VALID_PRIORITIES = {"low", "normal", "high"}
+
+
+class TaskMetadataError(ValueError):
+    pass
 
 
 @dataclass(frozen=True)
@@ -23,6 +30,9 @@ class TaskDocument:
     title: str
     body: str = ""
     source: TaskSource = TaskSource()
+    tags: tuple[str, ...] = ()
+    priority: str = "normal"
+    due: str | None = None
 
 
 def utc_now_iso() -> str:
@@ -34,6 +44,9 @@ def task_metadata(
     *,
     task_id: str | None = None,
     source: TaskSource | None = None,
+    tags: list[str] | tuple[str, ...] | None = None,
+    priority: str = "normal",
+    due: str | None = None,
     timestamp: str | None = None,
 ) -> dict[str, object]:
     now = timestamp or utc_now_iso()
@@ -45,18 +58,37 @@ def task_metadata(
         "created_at": now,
         "updated_at": now,
         "finished_at": None,
-        "priority": "normal",
-        "tags": [],
-        "due": None,
+        "priority": validate_priority(priority),
+        "tags": normalize_tags(tags or []),
+        "due": validate_due(due),
     }
     if task_id is not None:
         metadata = {"id": task_id, **metadata}
+    validate_metadata(metadata)
     return metadata
 
 
 def encode_task_markdown(metadata: dict[str, object], body: str = "") -> str:
+    validate_metadata(metadata)
     frontmatter = yaml.safe_dump(metadata, sort_keys=False, allow_unicode=False)
     return f"---\n{frontmatter}---\n\n{body}"
+
+
+def decode_task_markdown(content: str) -> tuple[dict[str, object], str]:
+    if not content.startswith("---\n"):
+        raise TaskMetadataError("Task file is missing YAML frontmatter.")
+
+    try:
+        _, frontmatter, body = content.split("---", 2)
+    except ValueError as error:
+        raise TaskMetadataError("Task file has malformed YAML frontmatter.") from error
+
+    loaded = yaml.safe_load(frontmatter)
+    if not isinstance(loaded, dict):
+        raise TaskMetadataError("Task frontmatter must be a YAML mapping.")
+
+    validate_metadata(loaded)
+    return loaded, body
 
 
 def create_manual_task(root: Path, task: TaskDocument) -> Path:
@@ -67,7 +99,15 @@ def create_manual_task(root: Path, task: TaskDocument) -> Path:
     path = format_task_path(tasks_dir, task_id, slugify(task.title))
     path.write_text(
         encode_task_markdown(
-            task_metadata(task.title, task_id=task_id, source=task.source), task.body
+            task_metadata(
+                task.title,
+                task_id=task_id,
+                source=task.source,
+                tags=task.tags,
+                priority=task.priority,
+                due=task.due,
+            ),
+            task.body,
         ),
         encoding="utf-8",
     )
@@ -86,6 +126,74 @@ def next_task_id(tasks_dir: Path) -> str:
 def slugify(title: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
     return slug or "task"
+
+
+def normalize_tags(tags: list[str] | tuple[str, ...]) -> list[str]:
+    normalized: list[str] = []
+    seen: set[str] = set()
+    for tag in tags:
+        normalized_tag = re.sub(r"[^a-z0-9]+", "-", tag.lower()).strip("-")
+        if not normalized_tag:
+            raise TaskMetadataError("Tags must contain at least one letter or number.")
+        if normalized_tag not in seen:
+            normalized.append(normalized_tag)
+            seen.add(normalized_tag)
+    return normalized
+
+
+def validate_status(status: object) -> str:
+    if status not in VALID_STATUSES:
+        allowed = ", ".join(sorted(VALID_STATUSES))
+        raise TaskMetadataError(f"Invalid status '{status}'. Expected one of: {allowed}.")
+    return str(status)
+
+
+def validate_priority(priority: object) -> str:
+    if priority not in VALID_PRIORITIES:
+        allowed = ", ".join(sorted(VALID_PRIORITIES))
+        raise TaskMetadataError(
+            f"Invalid priority '{priority}'. Expected one of: {allowed}."
+        )
+    return str(priority)
+
+
+def validate_due(due: object) -> str | None:
+    if due is None:
+        return None
+    if not isinstance(due, str) or not DATE_RE.match(due):
+        raise TaskMetadataError("Invalid due date. Expected YYYY-MM-DD.")
+    try:
+        date.fromisoformat(due)
+    except ValueError as error:
+        raise TaskMetadataError("Invalid due date. Expected YYYY-MM-DD.") from error
+    return due
+
+
+def validate_metadata(metadata: dict[str, object]) -> None:
+    required_fields = {
+        "title",
+        "status",
+        "created_at",
+        "updated_at",
+        "finished_at",
+        "source",
+        "tags",
+        "priority",
+        "due",
+    }
+    missing = sorted(required_fields - metadata.keys())
+    if missing:
+        raise TaskMetadataError(f"Task metadata is missing: {', '.join(missing)}.")
+
+    validate_status(metadata["status"])
+    validate_priority(metadata["priority"])
+    validate_due(metadata["due"])
+
+    tags = metadata["tags"]
+    if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+        raise TaskMetadataError("Task tags must be a list of strings.")
+    if tags != normalize_tags(tags):
+        raise TaskMetadataError("Task tags must be normalized lowercase slug strings.")
 
 
 def format_task_path(tasks_dir: Path, task_id: str, slug: str) -> Path:
